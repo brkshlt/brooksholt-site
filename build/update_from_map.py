@@ -349,9 +349,22 @@ def write_stats():
 def main():
     issues = []
     courses = read_map(issues)
-    looked_up = fill_titles(courses, issues)
-    tag(courses)
-    save('courses-base.json', courses)
+
+    # Never go backwards: if Google handed us an older copy of the map than what the site already
+    # has (this happens to some early-morning runs), keep the current data instead.
+    previous = load('courses-base.json', [])
+    prev_newest = max((c['last'] for c in previous if c.get('last')), default='')
+    new_newest = max((c['last'] for c in courses if c.get('last')), default='')
+    if previous and new_newest < prev_newest:
+        REPORT['stale_map_skipped'] = f'map copy only went to {new_newest}; site already has {prev_newest}, kept existing data'
+        print('Stale map copy (' + new_newest + ' < ' + prev_newest + '); keeping existing course data.')
+        courses, looked_up = previous, 0
+        issues.clear()  # the stale copy's typo list may be out of date
+    else:
+        REPORT['stale_map_skipped'] = None
+        looked_up = fill_titles(courses, issues)
+        tag(courses)
+        save('courses-base.json', courses)
     videos = sum(c['n'] for c in courses)
     print(f'Map: {len(courses)} courses, {videos} videos ({looked_up} new titles looked up)')
 
