@@ -24,12 +24,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 DATA = os.path.join(SITE, 'data')
 MAP_ID = '1qYIuVoSd9Bs1Y5IK0-3KHZZGOGd6T93h'
-# Two equivalent public exports of the same map. Google has served GitHub's servers a stale
-# copy before (Nov 2026), so each run downloads both with a cache-busting tag and keeps the newest.
-KML_URLS = [
-    f'https://www.google.com/maps/d/kml?forcekml=1&mid={MAP_ID}',
-    f'https://www.google.com/maps/d/kml?forcekml=1&mid={MAP_ID}&lid=CC7tCfrCyis',
+# Several equivalent public views of the same map. Google has served GitHub's servers a days-old
+# copy of the KML export (Nov 2026), so each run reads ALL of these and keeps the freshest one.
+# kind: 'kml' = KML export, 'kmz' = zipped KML export, 'page' = map viewer/embed page data.
+MAP_SOURCES = [
+    ('kml',  f'https://www.google.com/maps/d/kml?forcekml=1&mid={MAP_ID}'),
+    ('kml',  f'https://www.google.com/maps/d/kml?forcekml=1&mid={MAP_ID}&lid=CC7tCfrCyis'),
+    ('kmz',  f'https://www.google.com/maps/d/kml?mid={MAP_ID}'),
+    ('page', f'https://www.google.com/maps/d/viewer?mid={MAP_ID}'),
+    ('page', f'https://www.google.com/maps/d/embed?mid={MAP_ID}'),
 ]
+PAGE_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
 UA = {'User-Agent': 'FindACourseSync/1.0', 'Cache-Control': 'no-cache', 'Pragma': 'no-cache'}
 REPORT = {}  # written to data/update-log.json so the run can be checked without logging in
 NS = {'k': 'http://www.opengis.net/kml/2.2'}
@@ -139,16 +144,70 @@ def state_of(lng, lat):
 
 
 # ---------- 1-2. read the map ----------
+def page_to_kml(page_html):
+    """Turn the map viewer/embed page's built-in data (_pageData) into the same KML shape."""
+    m = re.search(r'_pageData\s*=\s*"(.*?)";\s*</script>', page_html, re.S)
+    if not m:
+        raise ValueError('no _pageData on the page')
+    data = json.loads(json.loads('"' + m.group(1) + '"'))
+    best = []
+
+    def is_feature(f):  # ["ID", [[[lat, lng]]], ..., [["name", [...]], ["description", [...]], ...], ...]
+        return (isinstance(f, list) and len(f) > 5 and isinstance(f[0], str)
+                and isinstance(f[1], list) and isinstance(f[5], list)
+                and any(isinstance(a, list) and a and a[0] == 'name' for a in f[5]))
+
+    def walk(o):
+        nonlocal best
+        if isinstance(o, list):
+            if len(o) > len(best) and o and all(is_feature(x) for x in o[:3]):
+                best = o
+            for x in o:
+                walk(x)
+    walk(data)
+    if not best:
+        raise ValueError('no map features found on the page')
+    kml = ET.Element('{%s}kml' % NS['k'])
+    doc = ET.SubElement(kml, '{%s}Document' % NS['k'])
+    for f in best:
+        if not is_feature(f):
+            continue
+        attrs = {a[0]: (a[1][0] if isinstance(a[1], list) and a[1] else '') for a in f[5] if isinstance(a, list) and len(a) > 1}
+        try:
+            lat, lng = f[1][0][0][:2]
+        except (TypeError, IndexError, ValueError):
+            continue
+        pm = ET.SubElement(doc, '{%s}Placemark' % NS['k'])
+        ET.SubElement(pm, '{%s}name' % NS['k']).text = attrs.get('name', '')
+        ET.SubElement(pm, '{%s}description' % NS['k']).text = attrs.get('description', '')
+        pt = ET.SubElement(pm, '{%s}Point' % NS['k'])
+        ET.SubElement(pt, '{%s}coordinates' % NS['k']).text = f'{lng},{lat},0'
+    return ET.tostring(kml)
+
+
+def fetch_source(kind, url):
+    if kind == 'page':
+        req = urllib.request.Request(url, headers={**UA, 'User-Agent': PAGE_UA, 'Accept-Language': 'en-US'})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return page_to_kml(r.read().decode('utf-8', 'replace'))
+    raw = fetch(url)
+    if kind == 'kmz':
+        import io, zipfile
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        raw = z.read(next(n for n in z.namelist() if n.endswith('.kml')))
+    return raw
+
+
 def fetch_map():
-    """Download every export URL (cache-busted) and return the freshest parsed copy."""
+    """Read every public view of the map (cache-busted) and return the freshest parsed copy."""
     best, sources = None, []
-    for i, base in enumerate(KML_URLS):
+    for i, (kind, base) in enumerate(MAP_SOURCES):
         url = f'{base}&nocache={int(datetime.datetime.now().timestamp())}{i}'
         try:
-            raw = fetch(url)
+            raw = fetch_source(kind, url)
             root = ET.fromstring(raw)
         except Exception as e:
-            sources.append({'url': base, 'error': str(e)[:200]})
+            sources.append({'kind': kind, 'url': base, 'error': str(e)[:200]})
             continue
         text = html.unescape(raw.decode('utf-8', 'replace'))
         dates = []
@@ -156,7 +215,7 @@ def fetch_map():
             iso = f'{d[2]}-{int(d[0]):02d}-{int(d[1]):02d}'
             if iso <= TODAY:
                 dates.append(iso)
-        info = {'url': base, 'pins': len(root.findall('.//k:Placemark', NS)),
+        info = {'kind': kind, 'url': base, 'pins': len(root.findall('.//k:Placemark', NS)),
                 'videos': len(set(re.findall(r'(?:youtu\.?u?be/|[?&]v=)([\w-]{11})', text))),
                 'newest_date': max(dates) if dates else None}
         sources.append(info)
