@@ -4,7 +4,7 @@ name: Daily course update
 
 on:
   schedule:
-    - cron: "15 9 * * *"   # 9:15 UTC = early morning US time
+    - cron: "15 3,9,15,21 * * *"   # 4x a day: about 10pm, 4am, 10am, 4pm
   workflow_dispatch: {}     # also adds a "Run workflow" button for manual updates
 
 permissions:
