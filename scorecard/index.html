@@ -991,8 +991,8 @@ function openScore(p, h) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-n')) setScore(+b.getAttribute('data-n'));
     else if (b.hasAttribute('data-ok')) setScore(cur.val);
-    else if (b.hasAttribute('data-dec')) { cur.val = Math.max(0, cur.val - 1); draw(); }
-    else if (b.hasAttribute('data-inc')) { cur.val = Math.min(20, cur.val + 1); draw(); }
+    else if (b.hasAttribute('data-dec')) { cur.val = cur.val - 1; draw(); }
+    else if (b.hasAttribute('data-inc')) { cur.val = cur.val + 1; draw(); }
     else if (b.hasAttribute('data-clear')) { R.scores[cur.p][cur.h] = null; persist(); cur.val = null; draw(); }
     else if (b.hasAttribute('data-who')) { cur.p = +b.getAttribute('data-who'); cur.val = null; draw(); }
   });
