@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mini Golf Scorecard | Brooks Holt</title>
-<meta name="description" content="Free mini golf scorecard from Brooks Holt. Up to 6 players, 9, 18 or 36 holes, works offline.">
+<meta name="description" content="Free mini golf scorecard from Brooks Holt. Up to 6 players, 9, 18, 36 or any number of holes, works offline.">
 <meta name="theme-color" content="#1f7a4a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -295,8 +295,9 @@ table.card{width:100%;border-collapse:separate;border-spacing:0;table-layout:fix
     <div class="field">
       <span class="lab">Holes</span>
       <div class="seg" id="holesSeg">
-        <button data-h="9">9</button><button data-h="18">18</button><button data-h="36">36<small>2 courses</small></button>
+        <button data-h="9">9</button><button data-h="18">18</button><button data-h="36">36<small>2 courses</small></button><button data-h="custom">Custom</button>
       </div>
+      <input class="txt hidden" id="customHoles" type="number" inputmode="numeric" min="1" step="1" placeholder="How many holes?" style="margin-top:10px" autocomplete="off" enterkeyhint="done">
     </div>
     <div class="field">
       <span class="lab">Course</span>
@@ -464,7 +465,7 @@ function hasCourse(r) { return r.courses.some(Boolean); }
 function mainTitle(r) { return cardName(r) || roundTitle(r); }   // custom name if given, else the course
 function courseLine(r) { return cardName(r) && hasCourse(r) ? roundTitle(r) : ''; } // course shown under a custom name
 function sections(r) {
-  if (r.holes === 36) return [{ c: 0, s: 0, e: 18 }, { c: 1, s: 18, e: 36 }];
+  if (twoCourse(r)) return [{ c: 0, s: 0, e: 18 }, { c: 1, s: 18, e: 36 }];
   return [{ c: 0, s: 0, e: r.holes }];
 }
 function secLabel(r, i) {
@@ -472,7 +473,8 @@ function secLabel(r, i) {
   if (a && b && a.name === b.name && r.courses[i] && r.courses[i].sub) return r.courses[i].sub;
   return courseLabel(r.courses[i]);
 }
-function holeNo(r, h) { return r.holes === 36 ? (h % 18) + 1 : h + 1; }
+function twoCourse(r) { return !r.custom && r.holes === 36; } // the 36 button = two 18-hole courses
+function holeNo(r, h) { return twoCourse(r) ? (h % 18) + 1 : h + 1; }
 function totals(r, p, s, e) {
   s = s || 0; e = e == null ? r.holes : e;
   var t = 0, par = 0, played = 0, aces = 0;
@@ -591,9 +593,9 @@ document.addEventListener('click', function (e) {
 var setup = null;
 function newSetup(players, colors) {
   var names = players || (store.lastPlayers.length ? store.lastPlayers.slice() : ['', '']);
-  setup = { players: names.map(function (n) { return n; }), colors: [], holes: 18, par: 2, courses: [null, null], name: '' };
+  setup = { players: names.map(function (n) { return n; }), colors: [], holes: 18, par: 2, courses: [null, null], name: '', custom: false, customHoles: '' };
   names.forEach(function (n, i) { setup.colors[i] = (colors && colors[i]) || rememberedColor(n) || freeColor(setup.colors); });
-  if (store.lastSetup) { setup.holes = store.lastSetup.holes || 18; setup.par = store.lastSetup.par != null ? store.lastSetup.par : 2; }
+  if (store.lastSetup) { setup.holes = store.lastSetup.holes || 18; setup.par = store.lastSetup.par != null ? store.lastSetup.par : 2; if (store.lastSetup.custom) { setup.custom = true; setup.customHoles = String(setup.holes); } }
   renderSetup();
   show('setup');
 }
@@ -608,15 +610,16 @@ function renderSetup() {
       (setup.players.length > 1 ? '<button data-rm="' + i + '" aria-label="Remove player">✕</button>' : '') + '</div>';
   }).join('');
   $('#addPlayer').classList.toggle('hidden', setup.players.length >= 6);
-  [].forEach.call($('#holesSeg').children, function (b) { b.classList.toggle('on', +b.dataset.h === setup.holes); });
+  [].forEach.call($('#holesSeg').children, function (b) { b.classList.toggle('on', b.dataset.h === 'custom' ? setup.custom : (!setup.custom && +b.dataset.h === setup.holes)); });
+  var ch = $('#customHoles'); ch.classList.toggle('hidden', !setup.custom); if (document.activeElement !== ch) ch.value = setup.customHoles || '';
   [].forEach.call($('#parSeg').children, function (b) { b.classList.toggle('on', +b.dataset.p === setup.par); });
   $('#cardName').value = setup.name || '';
   renderGroups();
   var cp = $('#coursePicks'), html = '';
-  var slots = setup.holes === 36 ? [0, 1] : [0];
+  var two = !setup.custom && setup.holes === 36, slots = two ? [0, 1] : [0];
   slots.forEach(function (i) {
     var c = setup.courses[i];
-    var head = setup.holes === 36 ? (i === 0 ? 'Holes 1–18' : 'Holes 19–36') : '';
+    var head = two ? (i === 0 ? 'Holes 1–18' : 'Holes 19–36') : '';
     if (i === 1 && !c) {
       html += '<button class="pick none" data-cp="1"><div class="m"><span>' + head + '</span><b>Same course again (tap to change)</b></div>›</button>';
     } else {
@@ -706,7 +709,13 @@ $('#addPlayer').addEventListener('click', function () {
   setup.players.push(''); setup.colors.push(freeColor(setup.colors)); renderSetup();
   var ins = document.querySelectorAll('#plist input'); ins[ins.length - 1].focus();
 });
-$('#holesSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-h]'); if (b) { setup.holes = +b.dataset.h; renderSetup(); } });
+$('#holesSeg').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-h]'); if (!b) return;
+  if (b.dataset.h === 'custom') { setup.custom = true; renderSetup(); var ch = $('#customHoles'); ch.focus(); return; }
+  setup.custom = false; setup.holes = +b.dataset.h; renderSetup();
+});
+$('#customHoles').addEventListener('input', function (e) { setup.customHoles = e.target.value; });
+$('#customHoles').addEventListener('keydown', function (e) { if (e.key === 'Enter') e.target.blur(); });
 $('#parSeg').addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (b) { setup.par = +b.dataset.p; renderSetup(); } });
 $('#coursePicks').addEventListener('click', function (e) {
   var b = e.target.closest('[data-cp]'); if (!b) return;
@@ -714,23 +723,28 @@ $('#coursePicks').addEventListener('click', function (e) {
   openCoursePicker(slot, function (c) { setup.courses[slot] = c; renderSetup(); });
 });
 $('#startBtn').addEventListener('click', function () {
+  var holes = setup.holes;
+  if (setup.custom) {
+    holes = Math.floor(Number(setup.customHoles));
+    if (!(holes >= 1)) { alert('Type how many holes you’re playing (1 or more).'); $('#customHoles').focus(); return; }
+  }
   var names = setup.players.map(function (n, i) { return (n || '').trim() || 'Player ' + (i + 1); });
   var c0 = setup.courses[0];
-  var courses = setup.holes === 36 ? [c0, setup.courses[1] || c0] : [c0];
+  var courses = (!setup.custom && holes === 36) ? [c0, setup.courses[1] || c0] : [c0];
   var r = {
-    id: uid(), started: new Date().toISOString(), holes: setup.holes, name: (setup.name || '').trim(),
+    id: uid(), started: new Date().toISOString(), holes: holes, custom: setup.custom || undefined, name: (setup.name || '').trim(),
     players: names.map(function (n, i) { return { name: n, color: setup.colors[i] }; }),
-    courses: courses, par: new Array(setup.holes).fill(setup.par || 0),
-    scores: names.map(function () { return new Array(setup.holes).fill(null); })
+    courses: courses, par: new Array(holes).fill(setup.par || 0),
+    scores: names.map(function () { return new Array(holes).fill(null); })
   };
   store.current = r;
   store.lastPlayers = setup.players.map(function (n) { return (n || '').trim(); }).filter(Boolean);
   store.ballColors = store.ballColors || {};
   setup.players.forEach(function (n, i) { if ((n || '').trim()) store.ballColors[n.trim().toLowerCase()] = setup.colors[i]; });
-  store.lastSetup = { holes: setup.holes, par: setup.par };
+  store.lastSetup = { holes: holes, par: setup.par, custom: setup.custom || undefined };
   courses.slice().reverse().forEach(function (c) { if (c) rememberCourse(c); });
   save();
-  gc('start', setup.holes + ' holes, ' + names.length + ' players');
+  gc('start', holes + ' holes' + (setup.custom ? ' (custom)' : '') + ', ' + names.length + ' players');
   renderCard(); show('card');
 });
 
@@ -907,7 +921,7 @@ function renderCard(r) {
   }).join('') + '</tr></thead><tbody>';
   var nextH = firstEmpty(R);
   sections(R).forEach(function (sec, si) {
-    if (R.holes === 36) html += '<tr class="secth"><td colspan="' + (n + (parOn ? 2 : 1)) + '"><small>Course ' + (si + 1) + ' · holes ' + (sec.s + 1) + '–' + sec.e + '</small>' + esc(secLabel(R, sec.c)) + '</td></tr>';
+    if (twoCourse(R)) html += '<tr class="secth"><td colspan="' + (n + (parOn ? 2 : 1)) + '"><small>Course ' + (si + 1) + ' · holes ' + (sec.s + 1) + '–' + sec.e + '</small>' + esc(secLabel(R, sec.c)) + '</td></tr>';
     for (var h = sec.s; h < sec.e; h++) {
       html += '<tr data-row="' + h + '"><td class="hn">' + holeNo(R, h) + '</td>' + (parOn ? '<td class="par"><button data-par="' + h + '">' + (R.par[h] || '–') + '</button></td>' : '');
       for (var p = 0; p < n; p++) {
@@ -918,7 +932,7 @@ function renderCard(r) {
       }
       html += '</tr>';
       var len = sec.e - sec.s, k = h - sec.s + 1;
-      if (R.holes === 36 && k === 18) html += subRow('Course ' + (si + 1), sec.s, sec.e);
+      if (twoCourse(R) && k === 18) html += subRow('Course ' + (si + 1), sec.s, sec.e);
     }
   });
   html += subRow('Total', 0, R.holes) + '</tbody>';
@@ -971,7 +985,7 @@ function openScore(p, h) {
     var nums = '';
     for (var i = 0; i <= 7; i++) nums += '<button data-n="' + i + '" class="' + (i === 1 ? 'ace ' : '') + (i === par ? 'isp ' : '') + (v === i ? 'cur' : '') + '">' + i + (i === 1 ? '<small>Ace!</small>' : (i === par ? '<small>Par</small>' : '')) + '</button>';
     sheet.innerHTML = '<div class="grab"></div>' +
-      '<div class="sh"><div class="t"><h3>' + esc(r.players[cur.p].name) + '</h3><p>Hole ' + holeNo(r, cur.h) + (r.holes === 36 ? ' · course ' + (cur.h < 18 ? 1 : 2) : '') + (par ? ' · Par ' + par : '') + '</p></div>' +
+      '<div class="sh"><div class="t"><h3>' + esc(r.players[cur.p].name) + '</h3><p>Hole ' + holeNo(r, cur.h) + (twoCourse(r) ? ' · course ' + (cur.h < 18 ? 1 : 2) : '') + (par ? ' · Par ' + par : '') + '</p></div>' +
       '<button class="iconbtn" data-x aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
       (r.players.length > 1 ? '<div class="who">' + r.players.map(function (pl, i) { var s = r.scores[i][cur.h]; return '<button data-who="' + i + '" class="' + (i === cur.p ? 'on' : '') + '">' + esc(pl.name) + (s != null ? '<span class="v">' + s + '</span>' : '') + '</button>'; }).join('') + '</div>' : '') +
       '<div class="nums">' + nums + '</div>' +
@@ -1053,7 +1067,7 @@ function openResults(r, fresh) {
   var pos = 0, last = null;
   $('#standings').innerHTML = st.map(function (x, i) {
     if (x.t.strokes !== last) { pos = i + 1; last = x.t.strokes; }
-    var secs = r.holes === 36 ? ' · ' + sections(r).map(function (s) { return totals(r, x.i, s.s, s.e).strokes; }).join(' + ') : '';
+    var secs = twoCourse(r) ? ' · ' + sections(r).map(function (s) { return totals(r, x.i, s.s, s.e).strokes; }).join(' + ') : '';
     return '<div class="row"><div class="pos">' + pos + '</div><div class="m"><b>' + esc(x.name) + '</b><span>' + (x.t.aces ? '⭐ ' + x.t.aces + ' ace' + (x.t.aces === 1 ? '' : 's') : 'No aces') + secs + '</span></div>' +
       (parOn ? '<div class="rp' + (x.t.rel < 0 ? ' u' : '') + '">' + rel(x.t.rel) + '</div>' : '') + '<div class="sc">' + x.t.strokes + '</div></div>';
   }).join('');
@@ -1062,7 +1076,7 @@ function openResults(r, fresh) {
   if (fresh && aces) setTimeout(function () { celebrate(null); }, 250);
 }
 $('#editBtn').addEventListener('click', function () { renderCard(shown); show('card'); });
-$('#againBtn').addEventListener('click', function () { newSetup(shown.players.map(function (p) { return p.name; }), shown.players.map(function (p, i) { return pcolor(shown, i); })); setup.holes = shown.holes; setup.courses = shown.courses.slice(); renderSetup(); });
+$('#againBtn').addEventListener('click', function () { newSetup(shown.players.map(function (p) { return p.name; }), shown.players.map(function (p, i) { return pcolor(shown, i); })); setup.holes = shown.holes; setup.custom = !!shown.custom; setup.customHoles = shown.custom ? String(shown.holes) : ''; setup.courses = shown.courses.slice(); renderSetup(); });
 $('#delSavedBtn').addEventListener('click', function () {
   if (!confirm('Delete this saved scorecard from this phone?')) return;
   store.history = store.history.filter(function (x) { return x.id !== shown.id; }); save(); show('home');
@@ -1099,18 +1113,19 @@ function drawImage(r) {
     var hw = 96, pw = parOn ? 90 : 0, cw = (W - 2 * M - hw - pw) / n, RH = 54, SH = 58;
     var rows = [];
     sections(r).forEach(function (sec, si) {
-      if (r.holes === 36) rows.push({ t: 'sec', label: 'Course ' + (si + 1) + ': ' + secLabel(r, sec.c) });
+      if (twoCourse(r)) rows.push({ t: 'sec', label: 'Course ' + (si + 1) + ': ' + secLabel(r, sec.c) });
       for (var h = sec.s; h < sec.e; h++) {
         rows.push({ t: 'h', h: h });
         var len = sec.e - sec.s, k = h - sec.s + 1;
-        if (r.holes === 36 && k === 18) rows.push({ t: 'sub', label: 'Course ' + (si + 1), s: sec.s, e: sec.e });
+        if (twoCourse(r) && k === 18) rows.push({ t: 'sub', label: 'Course ' + (si + 1), s: sec.s, e: sec.e });
       }
     });
     rows.push({ t: 'sub', label: 'Total', s: 0, e: r.holes, big: true });
     var tableH = 64 + rows.reduce(function (a, x) { return a + (x.t === 'h' ? RH : x.t === 'sec' ? 70 : SH); }, 0);
     var headH = 250, standH = 90 + n * 64, H = headH + tableH + standH + 110;
-    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    var g = cv.getContext('2d');
+    var sc = Math.min(1, Math.sqrt(16e6 / (W * H)), 16000 / H); // phones refuse giant canvases: scale down long rounds
+    var cv = document.createElement('canvas'); cv.width = Math.round(W * sc); cv.height = Math.round(H * sc);
+    var g = cv.getContext('2d'); g.scale(sc, sc);
     var F = '"Bricolage Grotesque", Inter, sans-serif', FI = 'Inter, system-ui, sans-serif';
     g.fillStyle = '#f6f4ee'; g.fillRect(0, 0, W, H);
     // header
