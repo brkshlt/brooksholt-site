@@ -370,7 +370,7 @@ def main():
 
     sys.path.insert(0, HERE)
     import sync_playlists
-    sync_playlists.main()
+    issues.extend(sync_playlists.main(strict=False) or [])  # a playlist feed hiccup is a warning, not a failed run
     write_stats()
 
     import update_merch

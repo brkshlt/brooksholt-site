@@ -52,7 +52,8 @@ def feed_video_ids(pid):
     return [e.findtext('yt:videoId', namespaces=NS) for e in root.findall('a:entry', NS)]
 
 
-def main():
+def main(strict=True):
+    """strict=False (used by the daily update): a feed hiccup is only a warning, never a failed run."""
     courses = load('courses-base.json')
     playlists = load('playlists.json')['playlists']
     snap = load('playlist-snapshot.json')
@@ -68,11 +69,17 @@ def main():
     for p in playlists:
         pid = playlist_id(p['url'])
         known = snap.setdefault(pid, [])
-        try:
-            new = [v for v in feed_video_ids(pid) if v and v not in known]
-        except (urllib.error.URLError, ET.ParseError) as e:
-            problems.append(f"{p['tag']}: could not read feed ({e})")
-            new = []
+        new = []
+        for attempt in (1, 2, 3):  # YouTube's feeds occasionally hiccup; try a few times
+            try:
+                new = [v for v in feed_video_ids(pid) if v and v not in known]
+                break
+            except Exception as e:
+                if attempt == 3:
+                    problems.append(f"{p['tag']}: could not read feed after 3 tries ({e}); kept the saved list")
+                else:
+                    import time
+                    time.sleep(5)
         known.extend(new)
         hit, missing = set(), 0
         for vid in known:
@@ -96,8 +103,9 @@ def main():
     print(f"Updated courses.json: {sum(1 for c in courses if c['ptags'])} courses have playlist tags")
     for msg in problems:
         print('WARNING:', msg)
-    if problems:
+    if problems and strict:
         sys.exit(1)
+    return problems
 
 
 if __name__ == '__main__':
