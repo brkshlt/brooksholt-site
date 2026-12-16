@@ -38,7 +38,7 @@
 ],
 "map_used": "https://www.google.com/maps/d/kml?forcekml=1&mid=1qYIuVoSd9Bs1Y5IK0-3KHZZGOGd6T93h",
 "stale_map_skipped": null,
-"ran_at": "2026-12-15 11:59 UTC",
+"ran_at": "2026-12-16 07:23 UTC",
 "courses": 641,
 "videos": 2014,
 "newest_video_date": "2026-12-10",
@@ -50,6 +50,11 @@
 "PopStroke (Delray Beach): link is not a YouTube video: https://youtu.be/retLWpxnvk",
 "Video l3d5tItg2Kc is private, deleted or the link is wrong (https://youtu.be/l3d5tItg2Kc)",
 "Video x5Pc7h1CYjI is private, deleted or the link is wrong (https://youtu.be/x5Pc7h1CYjI)",
-"Video jTssdJ8HzMM is private, deleted or the link is wrong (https://youtu.be/jTssdJ8HzMM)"
+"Video jTssdJ8HzMM is private, deleted or the link is wrong (https://youtu.be/jTssdJ8HzMM)",
+"Best Mini Golf Courses: could not read feed after 3 tries (HTTP Error 503: Service Unavailable); kept the saved list",
+"Craziest Mini Golf Courses: could not read feed after 3 tries (HTTP Error 503: Service Unavailable); kept the saved list",
+"Old School: could not read feed after 3 tries (HTTP Error 503: Service Unavailable); kept the saved list",
+"High-Tech: could not read feed after 3 tries (HTTP Error 503: Service Unavailable); kept the saved list",
+"Mega Mini Golf: could not read feed after 3 tries (HTTP Error 503: Service Unavailable); kept the saved list"
 ]
 }
