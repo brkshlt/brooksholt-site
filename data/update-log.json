@@ -3,45 +3,45 @@
 {
 "kind": "kml",
 "url": "https://www.google.com/maps/d/kml?forcekml=1&mid=1qYIuVoSd9Bs1Y5IK0-3KHZZGOGd6T93h",
-"pins": 643,
-"videos": 2012,
-"newest_date": "2026-12-16"
+"pins": 644,
+"videos": 2017,
+"newest_date": "2026-12-21"
 },
 {
 "kind": "kml",
 "url": "https://www.google.com/maps/d/kml?forcekml=1&mid=1qYIuVoSd9Bs1Y5IK0-3KHZZGOGd6T93h&lid=CC7tCfrCyis",
-"pins": 643,
-"videos": 2012,
-"newest_date": "2026-12-16"
+"pins": 644,
+"videos": 2017,
+"newest_date": "2026-12-21"
 },
 {
 "kind": "kmz",
 "url": "https://www.google.com/maps/d/kml?mid=1qYIuVoSd9Bs1Y5IK0-3KHZZGOGd6T93h",
-"pins": 643,
-"videos": 2012,
-"newest_date": "2026-12-16"
+"pins": 644,
+"videos": 2017,
+"newest_date": "2026-12-21"
 },
 {
 "kind": "page",
 "url": "https://www.google.com/maps/d/viewer?mid=1qYIuVoSd9Bs1Y5IK0-3KHZZGOGd6T93h",
-"pins": 643,
-"videos": 2012,
-"newest_date": "2026-12-16"
+"pins": 644,
+"videos": 2017,
+"newest_date": "2026-12-21"
 },
 {
 "kind": "page",
 "url": "https://www.google.com/maps/d/embed?mid=1qYIuVoSd9Bs1Y5IK0-3KHZZGOGd6T93h",
-"pins": 643,
-"videos": 2012,
-"newest_date": "2026-12-16"
+"pins": 644,
+"videos": 2017,
+"newest_date": "2026-12-21"
 }
 ],
 "map_used": "https://www.google.com/maps/d/kml?forcekml=1&mid=1qYIuVoSd9Bs1Y5IK0-3KHZZGOGd6T93h",
 "stale_map_skipped": null,
-"ran_at": "2026-12-21 10:26 UTC",
-"courses": 643,
-"videos": 2020,
-"newest_video_date": "2026-12-16",
+"ran_at": "2026-12-21 22:35 UTC",
+"courses": 644,
+"videos": 2025,
+"newest_video_date": "2026-12-21",
 "things_to_check": [
 "Lilli Putt: date missing or mistyped (\"9/17/205\") for https://youtu.be/vjhqfPUGAsM",
 "Monster Mini Golf (Rancho Cordova): no videos listed",
