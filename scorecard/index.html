@@ -274,6 +274,7 @@ table.card{width:100%;border-collapse:separate;border-spacing:0;table-layout:fix
     <div class="foot">
       <a href="../courses/">Find a course Brooks has played</a> · <a href="../">brooksholt.com</a>
       <div id="installHint" style="margin-top:10px"></div>
+      <div style="margin-top:8px"><a id="tipLink" href="https://venmo.com/u/brooksholtminigolf" target="_blank" rel="noopener" style="display:inline-block;padding:10px 6px">Enjoying the app? Help keep us on the road ⛳</a></div>
     </div>
   </div>
 </section>
@@ -599,6 +600,7 @@ function newSetup(players, colors) {
   renderSetup();
   show('setup');
 }
+$('#tipLink').addEventListener('click', function () { gc('tip', 'Tip link tapped'); });
 $('#newBtn').addEventListener('click', function () {
   if (store.current && !confirm('You have a round in progress. Start a new one anyway? (The current round stays saved until you finish or delete it.)')) return;
   newSetup();
